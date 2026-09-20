@@ -20,9 +20,15 @@ object DockerTag {
 
     val command = dockerPath :: "tag" :: id.id :: name.toString :: Nil
 
-    val processOutput = Process(command).lineStream(processLogger)
-    processOutput.foreach { line =>
-      log.info(line)
+    val exitCode = Process(command).!(processLogger)
+    validateExitCode(imageName, exitCode)
+  }
+
+  private[sbtdocker] def validateExitCode(imageName: ImageName, exitCode: Int): Unit = {
+    if (exitCode != 0) {
+      throw new DockerTagException(s"Failed to tag Docker image $imageName. Exit code $exitCode")
     }
   }
 }
+
+class DockerTagException(message: String) extends RuntimeException(message)
